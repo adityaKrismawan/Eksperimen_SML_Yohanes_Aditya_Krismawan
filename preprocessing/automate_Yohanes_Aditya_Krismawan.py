@@ -1,5 +1,14 @@
+import argparse
+from pathlib import Path
+
 import pandas as pd
 from sklearn.preprocessing import StandardScaler
+
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
+RAW_DATA_PATH = ROOT_DIR / "Salary_Data.csv"
+OUTPUT_PATH = ROOT_DIR / "preprocessing" / "Salary_Data_Preprocess.csv"
+
 
 def preprocess_data(df_raw: pd.DataFrame) -> pd.DataFrame:
     """
@@ -64,36 +73,28 @@ def preprocess_data(df_raw: pd.DataFrame) -> pd.DataFrame:
 
     return df_processed
 
-# Contoh penggunaan (ini hanya akan berjalan jika script dieksekusi secara langsung)
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run Salary dataset preprocessing automation")
+    parser.add_argument("--input", type=Path, default=RAW_DATA_PATH, help="Path to the raw CSV file")
+    parser.add_argument("--output", type=Path, default=OUTPUT_PATH, help="Path to save the processed CSV")
+    args = parser.parse_args()
+
+    input_path = args.input if args.input.is_absolute() else (ROOT_DIR / args.input)
+    output_path = args.output if args.output.is_absolute() else (ROOT_DIR / args.output)
+
+    if not input_path.exists():
+        raise FileNotFoundError(f"Dataset raw tidak ditemukan: {input_path}")
+
+    df_raw = pd.read_csv(input_path)
+    df_processed = preprocess_data(df_raw)
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    df_processed.to_csv(output_path, index=False)
+
+    print(f"Dataset mentah: {df_raw.shape[0]} baris, {df_raw.shape[1]} kolom")
+    print(f"Dataset hasil preprocessing: {df_processed.shape[0]} baris, {df_processed.shape[1]} kolom")
+    print(f"Dataset siap dilatih disimpan ke: {output_path}")
+
+
 if __name__ == "__main__":
-    # Anda perlu mengganti ini dengan jalur ke file CSV mentah Anda
-    # atau memuat data secara manual di sini
-    try:
-        df_raw_example = pd.read_csv('/content/Salary_Data.csv')
-        print("\n--- Contoh Penggunaan automate_Nama-siswa.py ---")
-        print(f"Ukuran dataset mentah: {df_raw_example.shape}")
-
-        df_preprocessed_example = preprocess_data(df_raw_example)
-
-        print(f"Ukuran dataset setelah preprocessing: {df_preprocessed_example.shape}")
-        print("5 baris pertama dari data yang diproses:")
-        print(df_preprocessed_example.head())
-
-        # Memisahkan X dan y dari df_preprocessed_example jika diperlukan untuk model training
-        if 'Salary' in df_preprocessed_example.columns:
-            X_example = df_preprocessed_example.drop('Salary', axis=1)
-            y_example = df_preprocessed_example['Salary']
-            print("\n5 baris pertama X (fitur) setelah dipisahkan:")
-            print(X_example.head())
-            print("\n5 baris pertama y (target) setelah dipisahkan:")
-            print(y_example.head())
-        else:
-            print("\nKolom 'Salary' tidak ditemukan di data yang diproses (mungkin data inferensi).")
-
-        df_preprocessed_example.to_csv('Salary_Data_Preprocess_Automated.csv', index=False)
-        print("\nDataset hasil preprocessing dari otomatisasi telah disimpan ke 'Salary_Data_Preprocess_Automated.csv'")
-
-    except FileNotFoundError:
-        print("Pastikan file 'Salary_Data.csv' tersedia di '/content/' untuk menjalankan contoh.")
-    except Exception as e:
-        print(f"Terjadi kesalahan saat menjalankan contoh: {e}")
+    main()
